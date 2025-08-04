@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Store App</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for better aesthetics and animations */
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #f8fafc; /* Lighter blue-gray background */
+            color: #334155; /* Darker text color */
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 0.75rem; /* Rounded corners */
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08); /* More pronounced shadow */
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease-in-out; /* Smooth transition for hover effects */
+        }
+        .card:hover {
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12); /* Lift effect on hover */
+            transform: translateY(-5px); /* Slight lift */
+        }
+        .btn-primary {
+            background-color: #4f46e5; /* Indigo-600 */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease-in-out; /* Smooth transition for hover */
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary:hover {
+            background-color: #4338ca; /* Darker indigo on hover */
+            transform: translateY(-2px); /* Slight button lift */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        .btn-primary:active {
+            transform: translateY(0) scale(0.98); /* Press effect */
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-secondary {
+            background-color: #6b7280; /* Gray-500 */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563; /* Gray-600 on hover */
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        .btn-secondary:active {
+            transform: translateY(0) scale(0.98); /* Press effect */
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-field {
+            border: 1px solid #d1d5db; /* Light gray border */
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            width: 100%;
+            box-sizing: border-box;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #6366f1; /* Indigo on focus */
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); /* Subtle focus ring */
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            border: 1px solid #e5e7eb; /* Lighter gray border */
+            padding: 0.75rem;
+            text-align: left;
+        }
+        th {
+            background-color: #e0e7ff; /* Light blue header */
+            font-weight: 600;
+            color: #374151;
+        }
+        tbody tr:nth-child(even) {
+            background-color: #f9fafb; /* Light stripe for readability */
+        }
+        tbody tr:hover {
+            background-color: #eff6ff; /* Highlight row on hover */
+            transition: background-color 0.2s ease;
+        }
+        .message-box {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #4CAF50; /* Green */
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden; /* Hidden by default */
+            transition: opacity 0.5s ease-in-out, visibility 0.5s ease-in-out;
+        }
+        .message-box.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        /* Confirmation Modal Styles */
+        .confirmation-modal {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(107, 114, 128, 0.5); /* Gray-600 with 50% opacity */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999; /* Ensure it's on top */
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+        .confirmation-modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .confirmation-modal-content {
+            background-color: #ffffff;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1); /* Stronger shadow */
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            transform: translateY(-20px); /* Initial slight offset */
+            transition: transform 0.3s ease-out;
+        }
+        .confirmation-modal.show .confirmation-modal-content {
+            transform: translateY(0); /* Slide into view */
+        }
+
+        /* Section transition */
+        .section-transition {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+        }
+        .section-transition.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+    <div class="container">
+        <h1 class="text-4xl font-bold text-center my-8 text-indigo-700">Data Store App</h1>
+
+        <!-- Message Box for notifications -->
+        <div id="messageBox" class="message-box"></div>
+
+        <!-- Navigation/Tabs -->
+        <nav class="flex justify-center mb-6">
+            <button id="dashboardTab" class="btn-primary mx-2">Dashboard</button>
+            <button id="partyEntryTab" class="btn-secondary mx-2">Add New Party</button>
+            <button id="orderEntryTab" class="btn-secondary mx-2">Add Order</button>
+        </nav>
+
+        <!-- Party Creation Section -->
+        <div id="partyEntrySection" class="card hidden section-transition">
+            <h2 class="text-2xl font-semibold mb-4 text-indigo-600">Add New Party</h2>
+            <div class="mb-4">
+                <label for="partyNameInput" class="block text-gray-700 text-sm font-bold mb-2">Party Name:</label>
+                <input type="text" id="partyNameInput" class="input-field" placeholder="Enter party name" required>
+            </div>
+            <div class="mb-4">
+                <label for="partyCodeInput" class="block text-gray-700 text-sm font-bold mb-2">Party Code:</label>
+                <input type="text" id="partyCodeInput" class="input-field" placeholder="Enter party code" required>
+            </div>
+            <button id="addPartyBtn" class="btn-primary">Add Party</button>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboardSection" class="card section-transition">
+            <h2 class="text-2xl font-semibold mb-4 text-indigo-600">Dashboard</h2>
+            <div id="partyList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Party cards will be rendered here -->
+            </div>
+            <p id="noPartyMessage" class="text-gray-600 text-center mt-4 hidden">No parties added yet. Go to "Add New Party" to get started!</p>
+        </div>
+
+        <!-- Order Entry Form Section -->
+        <div id="orderEntrySection" class="card hidden section-transition">
+            <h2 class="text-2xl font-semibold mb-4 text-indigo-600">Add New Order</h2>
+            <div class="mb-4">
+                <label for="selectPartyForOrder" class="block text-gray-700 text-sm font-bold mb-2">Select Party:</label>
+                <select id="selectPartyForOrder" class="input-field">
+                    <option value="">-- Select a Party --</option>
+                    <!-- Options will be populated by JS -->
+                </select>
+            </div>
+            <form id="orderForm" class="hidden">
+                <div class="mb-4">
+                    <label for="orderDate" class="block text-gray-700 text-sm font-bold mb-2">Order Date:</label>
+                    <input type="date" id="orderDate" class="input-field" required>
+                </div>
+                <div class="mb-4">
+                    <label for="orderValue" class="block text-gray-700 text-sm font-bold mb-2">Order Value:</label>
+                    <input type="number" id="orderValue" class="input-field" placeholder="e.g., 1000.00" step="0.01" required>
+                </div>
+                <div class="mb-4">
+                    <label for="expiryReturnValue" class="block text-gray-700 text-sm font-bold mb-2">Expiry Return Value:</label>
+                    <input type="number" id="expiryReturnValue" class="input-field" placeholder="e.g., 50.00" step="0.01" value="0">
+                </div>
+                <button type="submit" class="btn-primary">Add Order</button>
+            </form>
+            <p id="selectPartyPrompt" class="text-gray-600 text-center mt-4">Please select a party to add an order.</p>
+        </div>
+
+        <!-- Party Details and Order List Section -->
+        <div id="partyDetailsSection" class="card hidden section-transition">
+            <h2 id="partyDetailsTitle" class="text-2xl font-semibold mb-4 text-indigo-600">Party Details: </h2>
+            <p class="text-gray-700 mb-2">Party Code: <span id="partyDetailsCode" class="font-medium"></span></p>
+
+            <div class="flex flex-wrap gap-4 mb-4">
+                <!-- Filter Options -->
+                <div class="flex-1 min-w-[200px]">
+                    <label for="filterStartDate" class="block text-gray-700 text-sm font-bold mb-1">Filter by Date (Start):</label>
+                    <input type="date" id="filterStartDate" class="input-field">
+                </div>
+                <div class="flex-1 min-w-[200px]">
+                    <label for="filterEndDate" class="block text-gray-700 text-sm font-bold mb-1">Filter by Date (End):</label>
+                    <input type="date" id="filterEndDate" class="input-field">
+                </div>
+                <div class="flex-1 min-w-[150px]">
+                    <label for="filterMinOrderValue" class="block text-gray-700 text-sm font-bold mb-1">Min Order Value:</label>
+                    <input type="number" id="filterMinOrderValue" class="input-field" placeholder="Min Value">
+                </div>
+                <div class="flex-1 min-w-[150px]">
+                    <label for="filterMaxOrderValue" class="block text-gray-700 text-sm font-bold mb-1">Max Order Value:</label>
+                    <input type="number" id="filterMaxOrderValue" class="input-field" placeholder="Max Value">
+                </div>
+                <button id="applyFilterBtn" class="btn-primary self-end">Apply Filters</button>
+                <button id="clearFilterBtn" class="btn-secondary self-end">Clear Filters</button>
+            </div>
+
+            <div class="mb-4">
+                <label for="sortBy" class="block text-gray-700 text-sm font-bold mb-2">Sort By:</label>
+                <select id="sortBy" class="input-field w-auto">
+                    <option value="orderDateDesc">Order Date (Newest First)</option>
+                    <option value="orderDateAsc">Order Date (Oldest First)</option>
+                    <option value="orderValueDesc">Order Value (High to Low)</option>
+                    <option value="orderValueAsc">Order Value (Low to High)</option>
+                    <option value="netOrderValueDesc">Net Order Value (High to Low)</option>
+                    <option value="netOrderValueAsc">Net Order Value (Low to High)</option>
+                </select>
+            </div>
+
+            <button id="downloadExcelBtn" class="btn-primary mb-4">Download Orders as Excel</button>
+
+            <div class="overflow-x-auto">
+                <table id="ordersTable" class="min-w-full">
+                    <thead>
+                        <tr>
+                            <th>Order Date</th>
+                            <th>Order Value</th>
+                            <th>Expiry Return Value</th>
+                            <th>Total Order Value</th>
+                            <th>Net Order Value</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Order rows will be rendered here -->
+                    </tbody>
+                </table>
+                <p id="noOrdersMessage" class="text-gray-600 text-center mt-4 hidden">No orders for this party yet.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmationModal" class="confirmation-modal">
+        <div class="confirmation-modal-content">
+            <p id="confirmationMessage" class="text-lg font-semibold mb-4 text-center"></p>
+            <div class="flex justify-center space-x-4">
+                <button id="confirmYesBtn" class="btn-primary">Yes</button>
+                <button id="confirmNoBtn" class="btn-secondary">No</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data structure to store all application data
+        let appData = {};
+        let currentPartyName = null; // To keep track of the currently selected party
+
+        // DOM Elements
+        const messageBox = document.getElementById('messageBox');
+
+        const dashboardTab = document.getElementById('dashboardTab');
+        const partyEntryTab = document.getElementById('partyEntryTab');
+        const orderEntryTab = document.getElementById('orderEntryTab');
+
+        const dashboardSection = document.getElementById('dashboardSection');
+        const partyEntrySection = document.getElementById('partyEntrySection');
+        const orderEntrySection = document.getElementById('orderEntrySection');
+        const partyDetailsSection = document.getElementById('partyDetailsSection');
+
+        const partyNameInput = document.getElementById('partyNameInput');
+        const partyCodeInput = document.getElementById('partyCodeInput');
+        const addPartyBtn = document.getElementById('addPartyBtn');
+        const partyList = document.getElementById('partyList');
+        const noPartyMessage = document.getElementById('noPartyMessage');
+
+        const selectPartyForOrder = document.getElementById('selectPartyForOrder');
+        const orderForm = document.getElementById('orderForm');
+        const selectPartyPrompt = document.getElementById('selectPartyPrompt');
+        const orderDateInput = document.getElementById('orderDate');
+        const orderValueInput = document.getElementById('orderValue');
+        const expiryReturnValueInput = document.getElementById('expiryReturnValue');
+
+        const partyDetailsTitle = document.getElementById('partyDetailsTitle');
+        const partyDetailsCode = document.getElementById('partyDetailsCode');
+        const ordersTableBody = document.querySelector('#ordersTable tbody');
+        const noOrdersMessage = document.getElementById('noOrdersMessage');
+        const downloadExcelBtn = document.getElementById('downloadExcelBtn');
+
+        const filterStartDateInput = document.getElementById('filterStartDate');
+        const filterEndDateInput = document.getElementById('filterEndDate');
+        const filterMinOrderValueInput = document.getElementById('filterMinOrderValue');
+        const filterMaxOrderValueInput = document.getElementById('filterMaxOrderValue');
+        const applyFilterBtn = document.getElementById('applyFilterBtn');
+        const clearFilterBtn = document.getElementById('clearFilterBtn');
+        const sortBySelect = document.getElementById('sortBy');
+
+        // DOM Elements for Confirmation Modal
+        const confirmationModal = document.getElementById('confirmationModal');
+        const confirmationMessage = document.getElementById('confirmationMessage');
+        const confirmYesBtn = document.getElementById('confirmYesBtn');
+        const confirmNoBtn = document.getElementById('confirmNoBtn');
+
+        let onConfirmCallback = null; // Stores the function to call if 'Yes' is clicked
+
+        // --- Utility Functions ---
+
+        /**
+         * Displays a temporary message box for user feedback.
+         * @param {string} message - The message to display.
+         * @param {string} type - 'success' or 'error' to change background color.
+         */
+        function showMessageBox(message, type = 'success') {
+            messageBox.textContent = message;
+            messageBox.style.backgroundColor = type === 'success' ? '#4CAF50' : '#f44336';
+            messageBox.classList.add('show');
+
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, 3000);
+        }
+
+        /**
+         * Shows a custom confirmation dialog.
+         * @param {string} message - The message to display in the dialog.
+         * @param {function} callback - The function to execute if 'Yes' is clicked.
+         */
+        function showConfirmation(message, callback) {
+            confirmationMessage.textContent = message;
+            onConfirmCallback = callback;
+            confirmationModal.classList.add('show');
+        }
+
+        /**
+         * Hides the custom confirmation dialog.
+         */
+        function hideConfirmation() {
+            confirmationModal.classList.remove('show');
+            onConfirmCallback = null;
+        }
+
+        /**
+         * Saves the current appData to localStorage.
+         */
+        function saveData() {
+            try {
+                localStorage.setItem('dataStoreApp', JSON.stringify(appData));
+                console.log('Data saved successfully!');
+            } catch (e) {
+                console.error('Error saving data to localStorage:', e);
+                showMessageBox('Error saving data. Please check your browser storage settings.', 'error');
+            }
+        }
+
+        /**
+         * Loads appData from localStorage.
+         */
+        function loadData() {
+            try {
+                const storedData = localStorage.getItem('dataStoreApp');
+                if (storedData) {
+                    appData = JSON.parse(storedData);
+                    console.log('Data loaded successfully!');
+                } else {
+                    appData = {}; // Initialize if no data found
+                    console.log('No stored data found, starting fresh.');
+                }
+            }
+            catch (e) {
+                console.error('Error loading data from localStorage:', e);
+                showMessageBox('Error loading data. Your stored data might be corrupted.', 'error');
+                appData = {}; // Reset data if corrupted
+            }
+        }
+
+        /**
+         * Calculates Net Order Value.
+         * @param {number} orderValue
+         * @param {number} expiryReturnValue
+         * @returns {number}
+         */
+        function calculateNetOrderValue(orderValue, expiryReturnValue) {
+            return parseFloat((orderValue - expiryReturnValue).toFixed(2));
+        }
+
+        /**
+         * Calculates Total Order Value (which is just the orderValue itself for individual entries).
+         * This function is more for consistency as per the prompt, the "Total Order Value" is calculated month-wise on the dashboard.
+         * @param {number} orderValue
+         * @returns {number}
+         */
+        function calculateTotalOrderValue(orderValue) {
+            return parseFloat(orderValue.toFixed(2));
+        }
+
+        /**
+         * Formats a number as currency.
+         * @param {number} value
+         * @returns {string}
+         */
+        function formatCurrency(value) {
+            return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
+        }
+
+        // --- UI Management ---
+
+        /**
+         * Hides all main sections and removes active class for transitions.
+         */
+        function hideAllSections() {
+            const sections = [dashboardSection, partyEntrySection, orderEntrySection, partyDetailsSection];
+            sections.forEach(section => {
+                section.classList.add('hidden');
+                section.classList.remove('active');
+            });
+        }
+
+        /**
+         * Shows a specific section with transition.
+         * @param {HTMLElement} sectionElement - The section to show.
+         */
+        function showSection(sectionElement) {
+            hideAllSections();
+            sectionElement.classList.remove('hidden');
+            // Trigger reflow to ensure transition plays
+            void sectionElement.offsetWidth;
+            sectionElement.classList.add('active');
+        }
+
+        /**
+         * Sets the active tab styling.
+         * @param {HTMLElement} activeTabBtn
+         */
+        function setActiveTab(activeTabBtn) {
+            dashboardTab.classList.remove('btn-primary');
+            dashboardTab.classList.add('btn-secondary');
+            partyEntryTab.classList.remove('btn-primary');
+            partyEntryTab.classList.add('btn-secondary');
+            orderEntryTab.classList.remove('btn-primary');
+            orderEntryTab.classList.add('btn-secondary');
+
+            activeTabBtn.classList.remove('btn-secondary');
+            activeTabBtn.classList.add('btn-primary');
+        }
+
+        /**
+         * Renders the dashboard with all parties and their summary data.
+         */
+        function renderDashboard() {
+            partyList.innerHTML = ''; // Clear previous list
+            showSection(dashboardSection);
+            setActiveTab(dashboardTab);
+
+            const partyNames = Object.keys(appData);
+            if (partyNames.length === 0) {
+                noPartyMessage.classList.remove('hidden');
+                return;
+            } else {
+                noPartyMessage.classList.add('hidden');
+            }
+
+            partyNames.forEach(partyName => {
+                const party = appData[partyName];
+                let totalNetOrderValue = 0;
+                const monthlyTotalOrderValue = {}; // { 'YYYY-MM': sumOfOrderValue }
+
+                party.orders.forEach(order => {
+                    totalNetOrderValue += order.netOrderValue;
+
+                    const date = new Date(order.orderDate);
+                    const yearMonth = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+                    monthlyTotalOrderValue[yearMonth] = (monthlyTotalOrderValue[yearMonth] || 0) + order.orderValue;
+                });
+
+                let monthlySummaryHtml = '';
+                // Sort months chronologically
+                const sortedMonths = Object.keys(monthlyTotalOrderValue).sort();
+                sortedMonths.forEach(month => {
+                    monthlySummaryHtml += `<p class="text-sm text-gray-600">${month}: ${formatCurrency(monthlyTotalOrderValue[month])}</p>`;
+                });
+
+                const partyCard = `
+                    <div class="card p-4 bg-indigo-50 hover:bg-indigo-100 cursor-pointer transition-all duration-200" data-party-name="${partyName}">
+                        <h3 class="text-xl font-semibold text-indigo-700 mb-2">${partyName}</h3>
+                        <p class="text-gray-700 mb-2">Code: <span class="font-medium">${party.partyCode}</span></p>
+                        <p class="text-gray-700 mb-2">Total Orders: <span class="font-medium">${party.orders.length}</span></p>
+                        <p class="text-gray-700 mb-2">Overall Net Order Value: <span class="font-medium">${formatCurrency(totalNetOrderValue)}</span></p>
+                        <div class="mt-3">
+                            <h4 class="text-md font-semibold text-indigo-600">Monthly Total Order Value:</h4>
+                            ${monthlySummaryHtml || '<p class="text-sm text-gray-500">No orders yet.</p>'}
+                        </div>
+                        <button class="btn-secondary delete-party-btn mt-4" data-party-name="${partyName}">Delete Party</button>
+                    </div>
+                `;
+                partyList.insertAdjacentHTML('beforeend', partyCard);
+            });
+        }
+
+        /**
+         * Deletes a party and all its associated orders.
+         * @param {string} partyName - The name of the party to delete.
+         */
+        function deleteParty(partyName) {
+            showConfirmation(`Are you sure you want to delete party "${partyName}" and all its orders? This action cannot be undone.`, () => {
+                delete appData[partyName];
+                saveData();
+                showMessageBox(`Party "${partyName}" deleted successfully!`);
+                renderDashboard();
+            });
+        }
+
+        /**
+         * Populates the select dropdown with party names for order entry.
+         */
+        function populatePartySelect() {
+            selectPartyForOrder.innerHTML = '<option value="">-- Select a Party --</option>';
+            Object.keys(appData).forEach(partyName => {
+                const option = document.createElement('option');
+                option.value = partyName;
+                option.textContent = partyName;
+                selectPartyForOrder.appendChild(option);
+            });
+        }
+
+        /**
+         * Renders the details and order list for a specific party.
+         * @param {string} partyName
+         * @param {Array<Object>} filteredAndSortedOrders - Optional: pre-filtered/sorted list
+         */
+        function renderPartyDetails(partyName, filteredAndSortedOrders = null) {
+            showSection(partyDetailsSection);
+
+            const party = appData[partyName];
+            if (!party) {
+                showMessageBox('Party not found!', 'error');
+                renderDashboard(); // Go back to dashboard if party not found
+                return;
+            }
+
+            partyDetailsTitle.textContent = `Party Details: ${partyName}`;
+            partyDetailsCode.textContent = party.partyCode;
+
+            const ordersToDisplay = filteredAndSortedOrders || party.orders;
+
+            // Apply sorting if not already applied
+            const sortByValue = sortBySelect.value;
+            let sortedOrders = [...ordersToDisplay]; // Create a copy to sort
+
+            if (sortByValue === 'orderDateDesc') {
+                sortedOrders.sort((a, b) => new Date(b.orderDate) - new Date(a.orderDate));
+            } else if (sortByValue === 'orderDateAsc') {
+                sortedOrders.sort((a, b) => new Date(a.orderDate) - new Date(b.orderDate));
+            } else if (sortByValue === 'orderValueDesc') {
+                sortedOrders.sort((a, b) => b.orderValue - a.orderValue);
+            } else if (sortByValue === 'orderValueAsc') {
+                sortedOrders.sort((a, b) => a.orderValue - b.orderValue);
+            } else if (sortByValue === 'netOrderValueDesc') {
+                sortedOrders.sort((a, b) => b.netOrderValue - a.netOrderValue);
+            } else if (sortByValue === 'netOrderValueAsc') {
+                sortedOrders.sort((a, b) => a.netOrderValue - b.netOrderValue);
+            }
+
+            ordersTableBody.innerHTML = ''; // Clear previous rows
+
+            if (sortedOrders.length === 0) {
+                noOrdersMessage.classList.remove('hidden');
+                ordersTable.classList.add('hidden');
+            } else {
+                noOrdersMessage.classList.add('hidden');
+                ordersTable.classList.remove('hidden');
+                sortedOrders.forEach(order => {
+                    const row = ordersTableBody.insertRow();
+                    row.innerHTML = `
+                        <td>${order.orderDate}</td>
+                        <td>${formatCurrency(order.orderValue)}</td>
+                        <td>${formatCurrency(order.expiryReturnValue)}</td>
+                        <td>${formatCurrency(order.totalOrderValue)}</td>
+                        <td>${formatCurrency(order.netOrderValue)}</td>
+                        <td>
+                            <button class="text-red-600 hover:text-red-800 font-bold delete-order-btn" data-order-id="${order.id}">Delete</button>
+                        </td>
+                    `;
+                });
+            }
+        }
+
+        /**
+         * Deletes a specific order for the current party.
+         * @param {string} partyName - The name of the party the order belongs to.
+         * @param {string} orderId - The unique ID of the order to delete.
+         */
+        function deleteOrder(partyName, orderId) {
+            showConfirmation(`Are you sure you want to delete this order?`, () => {
+                if (appData[partyName] && appData[partyName].orders) {
+                    const initialLength = appData[partyName].orders.length;
+                    appData[partyName].orders = appData[partyName].orders.filter(order => order.id !== orderId);
+                    if (appData[partyName].orders.length < initialLength) {
+                        saveData();
+                        showMessageBox('Order deleted successfully!');
+                        renderPartyDetails(partyName); // Re-render details to update table
+                    } else {
+                        showMessageBox('Order not found or already deleted.', 'error');
+                    }
+                }
+            });
+        }
+
+        // --- Event Listeners ---
+
+        // Tab Navigation
+        dashboardTab.addEventListener('click', () => {
+            renderDashboard();
+        });
+
+        partyEntryTab.addEventListener('click', () => {
+            showSection(partyEntrySection);
+            setActiveTab(partyEntryTab);
+        });
+
+        orderEntryTab.addEventListener('click', () => {
+            showSection(orderEntrySection);
+            populatePartySelect(); // Refresh party list for order entry
+            setActiveTab(orderEntryTab);
+        });
+
+        // Add Party Button
+        addPartyBtn.addEventListener('click', () => {
+            const partyName = partyNameInput.value.trim();
+            const partyCode = partyCodeInput.value.trim();
+
+            if (!partyName || !partyCode) {
+                showMessageBox('Please enter both party name and code.', 'error');
+                return;
+            }
+
+            if (appData[partyName]) {
+                showMessageBox('Party with this name already exists!', 'error');
+                return;
+            }
+
+            appData[partyName] = {
+                partyCode: partyCode,
+                orders: []
+            };
+            saveData();
+            showMessageBox(`Party "${partyName}" added successfully!`);
+            partyNameInput.value = '';
+            partyCodeInput.value = '';
+            renderDashboard(); // Refresh dashboard to show new party
+        });
+
+        // Select Party for Order Entry
+        selectPartyForOrder.addEventListener('change', () => {
+            currentPartyName = selectPartyForOrder.value;
+            if (currentPartyName) {
+                orderForm.classList.remove('hidden');
+                selectPartyPrompt.classList.add('hidden');
+                // Set default date to today
+                orderDateInput.valueAsDate = new Date();
+            } else {
+                orderForm.classList.add('hidden');
+                selectPartyPrompt.classList.remove('hidden');
+            }
+        });
+
+        // Add Order Form Submission
+        orderForm.addEventListener('submit', (event) => {
+            event.preventDefault(); // Prevent default form submission
+
+            if (!currentPartyName) {
+                showMessageBox('Please select a party first.', 'error');
+                return;
+            }
+
+            const orderDate = orderDateInput.value;
+            const orderValue = parseFloat(orderValueInput.value);
+            const expiryReturnValue = parseFloat(expiryReturnValueInput.value || '0'); // Default to 0 if empty
+
+            if (isNaN(orderValue) || orderValue <= 0) {
+                showMessageBox('Please enter a valid Order Value.', 'error');
+                return;
+            }
+            if (isNaN(expiryReturnValue) || expiryReturnValue < 0) {
+                showMessageBox('Please enter a valid Expiry Return Value (or 0).', 'error');
+                return;
+            }
+
+            const netOrderValue = calculateNetOrderValue(orderValue, expiryReturnValue);
+            const totalOrderValue = calculateTotalOrderValue(orderValue); // Per order, for display in table
+
+            const newOrder = {
+                id: crypto.randomUUID(), // Add a unique ID for robust deletion
+                orderDate: orderDate,
+                orderValue: orderValue,
+                expiryReturnValue: expiryReturnValue,
+                totalOrderValue: totalOrderValue,
+                netOrderValue: netOrderValue
+            };
+
+            appData[currentPartyName].orders.push(newOrder);
+            saveData();
+            showMessageBox(`Order added for "${currentPartyName}"!`);
+
+            // Clear form
+            orderValueInput.value = '';
+            expiryReturnValueInput.value = '0';
+
+            // If currently viewing details for this party, refresh the table
+            if (partyDetailsSection.classList.contains('hidden') === false && partyDetailsTitle.textContent.includes(currentPartyName)) {
+                renderPartyDetails(currentPartyName);
+            } else {
+                renderDashboard(); // Otherwise, go back to dashboard
+            }
+        });
+
+        // Filter and Sort Logic
+        function applyFiltersAndSort() {
+            if (!currentPartyName || !appData[currentPartyName]) {
+                return; // No party selected or party data missing
+            }
+
+            let filteredOrders = [...appData[currentPartyName].orders]; // Start with all orders
+
+            // Apply Date Filters
+            const startDate = filterStartDateInput.value ? new Date(filterStartDateInput.value) : null;
+            const endDate = filterEndDateInput.value ? new Date(filterEndDateInput.value) : null;
+
+            if (startDate) {
+                filteredOrders = filteredOrders.filter(order => new Date(order.orderDate) >= startDate);
+            }
+            if (endDate) {
+                filteredOrders = filteredOrders.filter(order => new Date(order.orderDate) <= endDate);
+            }
+
+            // Apply Value Filters
+            const minOrderValue = parseFloat(filterMinOrderValueInput.value);
+            const maxOrderValue = parseFloat(filterMaxOrderValueInput.value);
+
+            if (!isNaN(minOrderValue)) {
+                filteredOrders = filteredOrders.filter(order => order.orderValue >= minOrderValue);
+            }
+            if (!isNaN(maxOrderValue)) {
+                filteredOrders = filteredOrders.filter(order => order.orderValue <= maxOrderValue);
+            }
+
+            // Re-render party details with filtered and sorted data
+            renderPartyDetails(currentPartyName, filteredOrders);
+        }
+
+        applyFilterBtn.addEventListener('click', applyFiltersAndSort);
+        sortBySelect.addEventListener('change', applyFiltersAndSort);
+
+        clearFilterBtn.addEventListener('click', () => {
+            filterStartDateInput.value = '';
+            filterEndDateInput.value = '';
+            filterMinOrderValueInput.value = '';
+            filterMaxOrderValueInput.value = '';
+            sortBySelect.value = 'orderDateDesc'; // Reset sort to default
+            applyFiltersAndSort(); // Re-render with cleared filters
+        });
+
+        // Download as Excel (CSV)
+        downloadExcelBtn.addEventListener('click', () => {
+            if (!currentPartyName || !appData[currentPartyName] || appData[currentPartyName].orders.length === 0) {
+                showMessageBox('No orders to download for this party.', 'error');
+                return;
+            }
+
+            const orders = appData[currentPartyName].orders;
+            let csvContent = "Order Date,Order Value,Expiry Return Value,Total Order Value,Net Order Value\n";
+
+            orders.forEach(order => {
+                csvContent += `${order.orderDate},${order.orderValue},${order.expiryReturnValue},${order.totalOrderValue},${order.netOrderValue}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            if (link.download !== undefined) { // Feature detection for download attribute
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `${currentPartyName}_Orders.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showMessageBox('Orders downloaded successfully!');
+            } else {
+                showMessageBox('Your browser does not support downloading files directly. Please copy the data manually.', 'error');
+            }
+        });
+
+        // Event listeners for confirmation buttons
+        confirmYesBtn.addEventListener('click', () => {
+            if (onConfirmCallback) {
+                onConfirmCallback();
+            }
+            hideConfirmation();
+        });
+
+        confirmNoBtn.addEventListener('click', () => {
+            hideConfirmation();
+        });
+
+        // --- Initial Load ---
+        window.onload = () => {
+            loadData();
+            renderDashboard(); // Show dashboard on initial load
+
+            // Delegated event listener for party cards and delete buttons on dashboard
+            partyList.addEventListener('click', (event) => {
+                if (event.target.classList.contains('delete-party-btn')) {
+                    const partyName = event.target.dataset.partyName;
+                    deleteParty(partyName);
+                } else if (event.target.closest('.card')) { // Handle clicking on the card itself for details
+                    const partyName = event.target.closest('.card').dataset.partyName;
+                    currentPartyName = partyName;
+                    renderPartyDetails(partyName);
+                }
+            });
+
+            // Delegated event listener for order delete buttons in party details table
+            ordersTableBody.addEventListener('click', (event) => {
+                if (event.target.classList.contains('delete-order-btn')) {
+                    const orderId = event.target.dataset.orderId;
+                    deleteOrder(currentPartyName, orderId);
+                }
+            });
+        };
+    </script>
+</body>
+</html>
